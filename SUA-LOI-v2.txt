@@ -1,0 +1,76 @@
+SUA-LOI v2 — ghi chú của bản vá
+================================
+
+Bản gốc: 10 file, kiến trúc đúng (DoH -> IP VPS -> mitmproxy transparent 8443).
+Bản vá này KHÔNG đổi kiến trúc, chỉ sửa mấy chỗ làm nó fail âm thầm.
+
+---------------------------------------------------------------
+1) DoH trả sai loại bản ghi  (addon_locket.py — _serve_doH)
+---------------------------------------------------------------
+Lỗi:  mọi truy vấn AAAA đều trả "::1"; truy vấn HTTPS(65)/ANY bị nhét A record.
+Hậu quả: iOS dùng Happy Eyeballs, thử IPv6 trước -> connect vào ::1 (chính máy nó)
+         -> mỗi request chậm 1-2s, nhiều case fail luôn. Nhìn log thấy app "không kết nối được"
+         dù DoH vẫn trả lời.
+Vá:   A -> IP VPS; AAAA -> NOERROR + 0 answer (client dùng A); HTTPS/SVCB -> rỗng.
+
+---------------------------------------------------------------
+2) Không chặn QUIC  (install.sh — systemd unit)
+---------------------------------------------------------------
+Lỗi:  chỉ REDIRECT tcp/443. Firebase Remote Config (googleapis) có HTTP/3 trên UDP 443
+      -> bay thẳng qua mitmproxy, flag không được bật, app vẫn "chưa Gold".
+Vá:   thêm iptables DROP udp/443 trên interface, và dọn rule khi stop service.
+
+---------------------------------------------------------------
+3) Cache ảnh không giới hạn  (addon_locket.py)
+---------------------------------------------------------------
+Lỗi:  mỗi ảnh render xong nhét vào dict vĩnh viễn -> VPS 1GB chết sau vài trăm ảnh.
+Vá:   giữ tối đa 120 ảnh, cũ nhất bị đẩy ra.
+
+---------------------------------------------------------------
+4) entitlement.product_identifier sai  (addon_locket.py — _patch_revenuecat)
+---------------------------------------------------------------
+Lỗi:  product_identifier bị gán = tên entitlement ("Gold"/"pro") thay vì product id
+      -> app nào đối chiếu product id sẽ không thấy gói đã mua.
+Vá:   luôn gán = com.locket02.premium.yearly (theo config).
+
+---------------------------------------------------------------
+5) Bóc ảnh base64 chỉ 1 tầng  (addon_locket.py — _extract_image)
+---------------------------------------------------------------
+Lỗi:  body dạng {"image": {"data": "..."}} -> không tìm thấy, chế độ local im lặng bỏ qua.
+Vá:   tìm thêm 1 tầng lồng; log thêm content-type để biết body là json hay multipart.
+
+---------------------------------------------------------------
+6) Font trong ảnh photobooth  (filters.py)
+---------------------------------------------------------------
+Lỗi:  ImageDraw.text() không truyền font -> chữ 11px bitmap, in ra nhoè như rác.
+Vá:   load_default(size=) (Pillow mới) hoặc DejaVu/Liberation, fallback an toàn.
+
+---------------------------------------------------------------
+Thêm mới
+---------------------------------------------------------------
+* config.json giờ được nạp lại khi file đổi (không cần restart service).
+* tests/check-live.py — kiểm tra 4 thứ ngay trên VPS, không cần iPhone:
+      /opt/locket/venv/bin/python tests/check-live.py --config /opt/locket/config.json
+  PASS hết mới phát .mobileconfig.
+* gen_profile.py: cảnh báo rõ khi dùng --no-ca / --only-block (xem mục dưới).
+* install.sh: mở 443 nếu ufw đang bật, cảnh báo khi bản ghi A của domain chưa trỏ về VPS.
+
+---------------------------------------------------------------
+Giới hạn phải biết trước (không phải bug, là bản chất)
+---------------------------------------------------------------
+A. Profile "--no-ca" (chỉ chặn ads) KHÔNG chạy được với mitmproxy mặc định:
+   DoH của bạn vẫn do CA riêng ký -> iOS không resolve được -> mất mạng các domain đó.
+   Muốn dùng thật thì DoH host phải có cert công khai:
+       certbot certonly --standalone -d dns.may.com
+       cat fullchain.pem privkey.pem > /opt/locket/ca/dns.may.com.pem
+   mitmproxy sẽ dùng đúng file <host>.pem này cho host đó thay vì cert tự ký.
+
+B. AI filter không phải "mở khoá": app gọi cloud function của Locket để render ảnh.
+   Chế độ capture chỉ ghi lại schema; muốn có ảnh thật thì server bạn phải render
+   (Pillow có sẵn 17 preset, hoặc nối model ảnh). response_template phải khớp
+   đúng shape trong capture.log, đoán sai là app hiện lỗi.
+
+C. iOS 14+ mới có DoH. Máy nào không bật "Cài đặt tin cậy chứng nhận" thì cả kit vô dụng.
+
+D. CA dùng chung: ai có profile của bạn thì bạn đọc được toàn bộ traffic của họ.
+   Phát cho khách thì đó là trách nhiệm của bạn — đừng để lộ mitmproxy-ca.pem (có private key).

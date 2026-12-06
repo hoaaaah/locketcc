@@ -1,0 +1,83 @@
+{
+  "vps_ip": "1.2.3.4",
+  "doh_host": "dns.may.com",
+  "doh_path": "/dns-query",
+  "upstream_doh": "https://1.1.1.1/dns-query",
+  "public_base_url": "https://dns.may.com",
+  "mitm_domains": [
+    "revenuecat.com",
+    "rc-backup.com",
+    "firebaseremoteconfig.googleapis.com",
+    "firebaseremoteconfigrealtime.googleapis.com",
+    "us-central1-locket-4252a.cloudfunctions.net",
+    "locketcamera.com"
+  ],
+  "block_domains": [
+    "doubleclick.net",
+    "googlesyndication.com",
+    "googleadservices.com",
+    "adservice.google.com",
+    "admob.com",
+    "unityads.unity3d.com",
+    "applovin.com",
+    "ironsrc.com",
+    "vungle.com",
+    "chartboost.com",
+    "mintegral.com",
+    "pangle.io",
+    "pglstatp-toutiao.com",
+    "smaato.net",
+    "tapjoy.com"
+  ],
+  "gold": {
+    "enabled": true,
+    "entitlement": "Gold",
+    "product_id": "com.locket02.premium.yearly",
+    "expires": "2099-12-18T01:04:17Z",
+    "purchase": "2025-09-02T01:04:17Z",
+    "entitlement_aliases": [
+      "Gold",
+      "gold",
+      "pro",
+      "premium"
+    ]
+  },
+  "remote_config": {
+    "enabled": true,
+    "set": {
+      "gold": "true",
+      "is_gold": "true",
+      "isGold": "true",
+      "premium": "true",
+      "photobooth_enabled": "true",
+      "photoboothEnabled": "true",
+      "ai_filter_enabled": "true",
+      "aiFiltersEnabled": "true",
+      "max_video_duration": "45",
+      "maxVideoDuration": "45",
+      "video_duration": "45",
+      "videoDurationSeconds": "45",
+      "max_video_length": "45",
+      "allow_gallery_video": "true",
+      "allowGalleryVideo": "true",
+      "allow_mic_audio": "true",
+      "caption_sets": "5"
+    }
+  },
+  "ai_filter": {
+    "mode": "capture",
+    "default_preset": "photobooth",
+    "response_template": {
+      "imageBase64": "{{b64}}",
+      "imageUrl": "{{url}}"
+    },
+    "api": {
+      "enabled": false,
+      "url": "",
+      "key_env": "LOCKET_AI_KEY",
+      "model": ""
+    }
+  },
+  "capture_file": "/opt/locket/capture.log",
+  "verbose": true
+}
