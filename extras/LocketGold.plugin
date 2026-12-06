@@ -1,0 +1,16 @@
+#!name=Locket Gold (local kit)
+#!desc=Mở khoá Gold + ép Remote Config (video 45s, photobooth, khung widget). Cần bật MITM + cài CA.
+#!author=local kit
+#!category=Locket
+
+[Script]
+
+revenuecat = type=http-response, pattern=^https:\/\/api\.revenuecat\.com\/v1\/(subscribers\/[^\/]+|receipts)$, script-path=https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/main/extras/revenuecat.js, requires-body=true, max-size=-1, timeout=60
+
+rc_delete_header = type=http-request, pattern=^https:\/\/api\.revenuecat\.com\/v1\/(subscribers|receipts), script-path=https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/main/extras/rc_header.js, timeout=30
+
+firebase_rc = type=http-response, pattern=^https:\/\/.*firebaseremoteconfig.*\.googleapis\.com\/.*, script-path=https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/main/extras/remoteconfig.js, requires-body=true, max-size=-1, timeout=60
+
+[MITM]
+
+hostname = %APPEND% api.revenuecat.com, rc-backup.revenuecat.com, firebaseremoteconfig.googleapis.com, firebaseremoteconfigrealtime.googleapis.com, us-central1-locket-4252a.cloudfunctions.net
